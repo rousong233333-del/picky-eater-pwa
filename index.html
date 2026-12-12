@@ -39,6 +39,18 @@
       </div>
     </header>
 
+    <!-- 顶部吸顶双格导航栏（避开底部手势条与托管平台右下角标） -->
+    <nav class="top-tabs" aria-label="主导航">
+      <button id="navHomeBtn" class="nav-item active" type="button">
+        <span class="nav-icon">🎲</span>
+        <span>今天吃啥</span>
+      </button>
+      <button id="navSettingsBtn" class="nav-item" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span>忌口与设置</span>
+      </button>
+    </nav>
+
     <!-- 视图 1：首页抽签主屏 -->
     <main id="viewHome" class="view active">
       <!-- 筛选面板 -->
@@ -340,18 +352,6 @@
         </div>
       </section>
     </main>
-
-    <!-- 底部单手导航栏 -->
-    <nav class="bottom-nav" aria-label="主导航">
-      <button id="navHomeBtn" class="nav-item active" type="button">
-        <span class="nav-icon">🎲</span>
-        <span>今天吃啥</span>
-      </button>
-      <button id="navSettingsBtn" class="nav-item" type="button">
-        <span class="nav-icon">⚙️</span>
-        <span>忌口与设置</span>
-      </button>
-    </nav>
   </div>
 
   <!-- 财神粒子画布 & Toast -->

@@ -90,7 +90,7 @@ body {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(10px + env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom));
+  padding: calc(10px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
   position: relative;
 }
 
@@ -1176,43 +1176,47 @@ input:focus {
   cursor: pointer;
 }
 
-/* 底部单手导航栏 */
-.bottom-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
-  width: 100%;
-  max-width: 480px;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+/* 顶部吸顶双格导航栏 */
+.top-tabs {
+  position: sticky;
+  top: calc(6px + env(safe-area-inset-top));
+  margin-bottom: 12px;
+  padding: 5px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 6px;
   z-index: 50;
 }
 
 .nav-item {
-  height: 48px;
+  height: 38px;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 6px;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.nav-item:active {
+  transform: scale(0.98);
 }
 
 .nav-item .nav-icon {
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1;
 }
 
