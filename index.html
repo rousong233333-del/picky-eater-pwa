@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c101b" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>挑食星人 · 今天吃啥</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部紧凑栏 -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="logo" class="brand-logo" />
+        <div class="brand-text">
+          <h1>挑食星人 · 今天吃啥</h1>
+          <button id="modeStatusBtn" class="mode-pill" type="button" title="点击定位或切换数据源">
+            <span class="dot" id="modeDot"></span>
+            <span id="modeStatusText">离线安全库 · 零 Key 可用</span>
+          </button>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="fortuneBtn" class="icon-chip fortune-chip" type="button" title="赛博拜财神 · 攒干饭好运">
+          <span>🧧</span>
+          <span id="fortuneBadge" class="fortune-count">0</span>
+        </button>
+        <button id="themeToggleBtn" class="icon-chip" type="button" aria-label="切换深浅色主题" title="切换深浅色">
+          <span id="themeIcon">🌗</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 视图 1：首页抽签主屏 -->
+    <main id="viewHome" class="view active">
+      <!-- 筛选面板 -->
+      <section class="card filter-card">
+        <div class="field-block">
+          <div class="field-head">
+            <span class="field-label">当前状态 / 心情</span>
+            <span id="moodHintText" class="field-hint">偏向出餐快、适合配送的品类</span>
+          </div>
+          <div id="moodPills" class="pill-grid"></div>
+        </div>
+
+        <div class="field-block">
+          <div class="field-head">
+            <span class="field-label">本顿预算</span>
+            <span id="poolStatsText" class="stats-badge">🛡️ 计算中...</span>
+          </div>
+          <div id="budgetPills" class="pill-row"></div>
+          <div id="customBudgetBox" class="custom-budget-box hidden">
+            <span class="cb-label">人均 ¥</span>
+            <input id="customBudgetMinInput" type="number" inputmode="numeric" min="0" max="9999" placeholder="最低(可空)" />
+            <span class="cb-sep">~</span>
+            <input id="customBudgetMaxInput" type="number" inputmode="numeric" min="0" max="9999" placeholder="最高(可空)" />
+            <span class="cb-unit">元</span>
+          </div>
+        </div>
+
+        <div class="field-block compact-row">
+          <div class="radius-group">
+            <span class="field-label-inline">半径</span>
+            <div id="radiusPills" class="mini-pills"></div>
+          </div>
+          <div class="quick-toggles">
+            <button id="quickStrictBtn" class="mini-toggle" type="button" title="严苛模式会连擦边高概率含雷的店也一起砍掉">
+              温和模式
+            </button>
+            <button id="quickWhitelistBtn" class="mini-toggle" type="button" title="只从我的安全白名单中抽取">
+              仅白名单
+            </button>
+          </div>
+        </div>
+
+        <!-- 周边真店快捷定位条（有高德 Key 时更醒目，无 Key 时可一键去配置） -->
+        <div id="locationBar" class="location-bar">
+          <span id="locationText" class="location-text">未配置高德 Key，当前使用内置安全菜品库</span>
+          <button id="locateNowBtn" class="text-btn" type="button">配置周边</button>
+        </div>
+      </section>
+
+      <!-- 摇奖老虎机 + 主按钮 -->
+      <section class="card slot-card">
+        <div class="slot-window" id="slotWindow">
+          <div class="slot-eyebrow" id="slotEyebrow">准备就绪 · 雷区已自动隔离</div>
+          <div class="slot-reel" id="slotReel">今天吃啥？交给我拍板</div>
+          <div class="slot-sub" id="slotSub">点下方大按钮，专治选择困难与挑食踩雷</div>
+        </div>
+
+        <div class="primary-cta-wrap">
+          <button id="rollBtn" class="primary-cta" type="button">
+            <span class="cta-icon">🎰</span>
+            <span id="rollBtnText">帮我拍板！</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 抽中结果卡片 -->
+      <section id="resultCard" class="card result-card hidden" aria-live="polite">
+        <div class="result-top">
+          <div class="result-badges" id="resultBadges"></div>
+          <div class="result-cost" id="resultCost"></div>
+        </div>
+
+        <h2 class="result-name" id="resultName"></h2>
+        <div class="result-meta" id="resultMeta"></div>
+
+        <!-- 毒舌损友锐评 -->
+        <div class="roast-box">
+          <div class="box-title" id="roastTitle">💬 损友锐评</div>
+          <p id="resultRoast"></p>
+        </div>
+
+        <!-- 防踩雷点单暗号 -->
+        <div class="tip-box">
+          <div class="box-title">🛡️ 防踩雷点单暗号</div>
+          <p id="resultOrderTip"></p>
+        </div>
+
+        <!-- 换一家 / 拉黑 -->
+        <div class="decision-actions">
+          <button id="rerollBtn" class="btn-secondary" type="button">🔄 换一家（不重样）</button>
+          <button id="banShopBtn" class="btn-danger-soft" type="button">🚫 拉黑这家店</button>
+        </div>
+
+        <!-- 主流平台无缝联动 -->
+        <div class="platform-section">
+          <div class="platform-head">
+            <span>一键搜团购 / 看差评 / 去导航</span>
+            <span class="platform-note">点平台会自动复制店名</span>
+          </div>
+          <div class="platform-grid">
+            <button id="copyNameBtn" class="plat-btn plat-copy" type="button">📋 复制店名</button>
+            <button id="navAmapBtn" class="plat-btn plat-amap" type="button">🧭 高德导航</button>
+            <button id="openMeituanBtn" class="plat-btn plat-meituan" type="button">🟡 美团搜券</button>
+            <button id="openDianpingBtn" class="plat-btn plat-dianping" type="button">🟠 点评避雷</button>
+            <button id="openDouyinBtn" class="plat-btn plat-douyin full-span" type="button">🎵 抖音搜团购与实拍探店</button>
+          </div>
+          <!-- 浏览器拦截 App Scheme 时的贴心降级条 -->
+          <div id="fallbackJumpBar" class="fallback-bar hidden">
+            <span id="fallbackJumpText">店名已复制！若未自动跳入 App：</span>
+            <a id="fallbackJumpLink" href="#" target="_blank" rel="noopener noreferrer" class="fallback-link">打开网页版搜索 →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 今日拦截明细折叠条 -->
+      <section id="shieldLogCard" class="card shield-log-card">
+        <div class="shield-row">
+          <span id="shieldSummary">🛡️ 防踩雷引擎待命中</span>
+          <button id="resetSeenBtn" class="text-btn hidden" type="button">重置本轮已抽</button>
+        </div>
+        <div id="shieldSamples" class="shield-samples"></div>
+      </section>
+    </main>
+
+    <!-- 视图 2：挑食防雷与插件设置页 -->
+    <main id="viewSettings" class="view">
+      <!-- 1. 绝对不吃黑名单 -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>🚫 绝对不吃黑名单</h2>
+            <p class="section-desc">开箱 0 默认，按你真实忌口自由添加；命中常见词会自动挂载雷区联想词典硬过滤。</p>
+          </div>
+          <button id="resetBlacklistBtn" class="text-btn danger-text" type="button">清空忌口</button>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="switch-title">严苛排雷模式</div>
+            <div class="switch-sub">开启后连高概率擦边店（如烧烤/卤味/黄焖鸡/火锅等）也一刀切</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="strictModeSwitch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="blacklistChips" class="tag-list"></div>
+
+        <div class="quick-add-wrap">
+          <div class="quick-add-label">快捷点选（自带联想词典）：</div>
+          <div id="quickHazardChips" class="quick-add-list"></div>
+        </div>
+
+        <div class="input-row">
+          <input id="newBlacklistInput" type="text" placeholder="添加自定义忌口（如：香菜、海鲜、折耳根）" maxlength="20" />
+          <button id="addBlacklistBtn" class="btn-primary-sm" type="button">添加</button>
+        </div>
+      </section>
+
+      <!-- 2. 我的安全白名单 / 真爱池 -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>💚 我的安全白名单 / 真爱池</h2>
+            <p class="section-desc">录入铁定爱吃的品类或常去店名，抽签自动提高权重。</p>
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="switch-title">只在安全白名单里抽</div>
+            <div class="switch-sub">极致保守模式，彻底锁定熟悉的安全区</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="whitelistOnlySwitch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="whitelistChips" class="tag-list"></div>
+
+        <div class="input-row">
+          <input id="newWhitelistInput" type="text" placeholder="录入安全品类或常去店名（如：萨莉亚、云吞面）" maxlength="30" />
+          <button id="addWhitelistBtn" class="btn-primary-sm" type="button">添加</button>
+        </div>
+      </section>
+
+      <!-- 3. 永久单店黑名单 -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>⛔ 永久拉黑店铺 (<span id="blockedCount">0</span>)</h2>
+            <p class="section-desc">抽签时点“拉黑这家店”会进入这里，以后绝不再抽到。</p>
+          </div>
+          <button id="clearBlockedBtn" class="text-btn danger-text" type="button">清空</button>
+        </div>
+        <div id="blockedShopsList" class="blocked-list"></div>
+      </section>
+
+      <!-- 4. 高德地图周边真店配置 -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>🗺️ 高德地图周边真店（免费个人 Key）</h2>
+            <p class="section-desc">留空自动使用离线安全库；填入高德「Web服务」Key 即可搜周边真店。Key 仅存本机浏览器。</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="amapKeyInput">高德 Web 服务 API Key（免费个人额度）</label>
+          <div class="secret-input-wrap">
+            <input id="amapKeyInput" type="password" placeholder="粘贴你的 32 位高德「Web服务」免费 Key（留空=离线模式）" autocomplete="off" />
+            <button class="toggle-vis-btn" type="button" data-target="amapKeyInput">👁️</button>
+          </div>
+        </div>
+
+        <details class="guide-box">
+          <summary>📖 没有 Key？点我看 3 分钟免费申请教程（个人额度用不完、超额不扣费）</summary>
+          <ol class="guide-steps">
+            <li>打开 <a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener noreferrer">高德开放平台控制台 ↗</a>，登录并完成个人实名认证。</li>
+            <li>进入「应用管理 → 我的应用 → 创建新应用」（名称随便填，例如“今天吃啥”）。</li>
+            <li>点右侧「添加 Key」，<strong>服务平台务必选择「Web服务」</strong>（不要选 Web端 JS API！）。</li>
+            <li><strong>IP 白名单直接留空</strong>（手机网络 IP 会变，留空才不会报错），提交后复制 32 位 Key 粘到上方输入框并保存即可。</li>
+          </ol>
+          <div class="guide-note">🔒 Key 仅保存在你自己手机的浏览器本地，绝不上传服务器；各用各的互不影响。</div>
+        </details>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="amapCityInput">手动城市（可选）</label>
+            <input id="amapCityInput" type="text" placeholder="如：上海 / 杭州" />
+          </div>
+          <div class="form-group">
+            <label for="amapAddressInput">手动商圈/地址（可选）</label>
+            <input id="amapAddressInput" type="text" placeholder="如：五角场 / 西湖" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="saveAmapBtn" class="btn-primary-sm" type="button">保存高德配置</button>
+          <button id="testGpsBtn" class="btn-secondary-sm" type="button">📍 GPS 定位刷新</button>
+          <button id="testManualLocBtn" class="btn-secondary-sm" type="button">🔎 解析手动位置</button>
+        </div>
+        <div id="amapCoordStatus" class="helper-note"></div>
+      </section>
+
+      <!-- 5. 可选插件：DeepSeek 挑食军师 -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>🐟 DeepSeek 挑食军师（可选插件）</h2>
+            <p class="section-desc">默认关闭。开启后将硬过滤后的 Top 候选交给 DeepSeek 拍板并深挖隐形雷点单暗号，失败自动静默回退本地。</p>
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="switch-title">启用 DeepSeek 军师</div>
+            <div class="switch-sub">调用官方 deepseek-chat，Key 仅存本地 localStorage</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="deepseekEnabledSwitch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="deepseekKeyInput">DeepSeek API Key（可选，按需在 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" class="inline-link">DeepSeek 开放平台 ↗</a> 获取）</label>
+          <div class="secret-input-wrap">
+            <input id="deepseekKeyInput" type="password" placeholder="sk-...（仅存本机浏览器，不填则用本地抽签）" autocomplete="off" />
+            <button class="toggle-vis-btn" type="button" data-target="deepseekKeyInput">👁️</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="saveDeepseekBtn" class="btn-primary-sm" type="button">保存军师配置</button>
+        </div>
+      </section>
+
+      <!-- 6. 备份与迁移（导入导出） -->
+      <section class="card settings-card">
+        <div class="section-head">
+          <div>
+            <h2>📦 配置备份与换机迁移</h2>
+            <p class="section-desc">一键导出/导入个人黑名单、白名单和拉黑店铺，换手机不丢失。</p>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="exportIncludeKeys" />
+          <span>导出时同时包含高德 / DeepSeek API Key（发给别人时请勿勾选）</span>
+        </label>
+
+        <div class="btn-row">
+          <button id="exportJsonBtn" class="btn-secondary-sm" type="button">⬇️ 导出配置 JSON</button>
+          <button id="importJsonBtn" class="btn-secondary-sm" type="button">⬆️ 导入配置 JSON</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部单手导航栏 -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button id="navHomeBtn" class="nav-item active" type="button">
+        <span class="nav-icon">🎲</span>
+        <span>今天吃啥</span>
+      </button>
+      <button id="navSettingsBtn" class="nav-item" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span>忌口与设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 财神粒子画布 & Toast -->
+  <div id="particleLayer" class="particle-layer" aria-hidden="true"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
