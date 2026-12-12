@@ -45,39 +45,61 @@ export function wgs84ToGcj02(lng, lat) {
   };
 }
 
-/**
- * 调用手机/浏览器原生 GPS 定位（需 HTTPS 或 localhost）
- */
-export function getBrowserGpsLocation(timeoutMs = 9000) {
+function requestGeoOnce(options) {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('当前浏览器不支持 GPS 定位'));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const gcj = wgs84ToGcj02(pos.coords.longitude, pos.coords.latitude);
-        resolve({
-          ...gcj,
-          accuracy: Math.round(pos.coords.accuracy || 0),
-          label: '当前 GPS 定位'
-        });
-      },
-      (err) => {
-        const msgMap = {
-          1: '定位权限被拒绝，可在设置页改用手动城市/商圈',
-          2: '暂时获取不到 GPS 信号（请确认在 HTTPS 环境下打开）',
-          3: '定位超时，请重试或改用手动位置'
-        };
-        reject(new Error(msgMap[err.code] || '定位失败'));
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: timeoutMs,
-        maximumAge: 120000
-      }
-    );
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
+}
+
+/**
+ * 调用手机/浏览器原生定位（两段式：先高精度 GPS，室内搜不到星自动降级 Wi-Fi/基站混合定位）
+ */
+export async function getBrowserGpsLocation(timeoutMs = 7000) {
+  if (!navigator.geolocation) {
+    throw new Error('当前浏览器不支持定位，请改用下方手动地址');
+  }
+
+  let pos = null;
+  let lastErr = null;
+
+  // 第一段：尝试高精度定位（室外/已有缓存时最准）
+  try {
+    pos = await requestGeoOnce({
+      enableHighAccuracy: true,
+      timeout: timeoutMs,
+      maximumAge: 120000
+    });
+  } catch (err) {
+    lastErr = err;
+    // 明确被用户拒绝权限时不再重试；室内无信号(2)或超时(3)则自动降级基站/Wi-Fi定位
+    if (err?.code !== 1) {
+      try {
+        pos = await requestGeoOnce({
+          enableHighAccuracy: false,
+          timeout: Math.max(timeoutMs, 8000),
+          maximumAge: 300000
+        });
+      } catch (err2) {
+        lastErr = err2;
+      }
+    }
+  }
+
+  if (pos && pos.coords) {
+    const gcj = wgs84ToGcj02(pos.coords.longitude, pos.coords.latitude);
+    return {
+      ...gcj,
+      accuracy: Math.round(pos.coords.accuracy || 0),
+      label: '当前定位'
+    };
+  }
+
+  const msgMap = {
+    1: '定位权限未开启：请在手机「设置→应用管理→浏览器→权限」允许位置信息，或填下方手动地址',
+    2: '室内暂未获取到定位信号：请确认手机定位已开启并允许浏览器定位，或直接填下方手动城市/商圈',
+    3: '定位超时：室内信号较弱，可重试或直接填下方手动城市/商圈'
+  };
+  throw new Error(msgMap[lastErr?.code] || '定位失败，请改用下方手动城市/商圈');
 }
 
 async function fetchAmapJson(endpoint, params) {
